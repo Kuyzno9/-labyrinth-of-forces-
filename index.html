@@ -1,0 +1,1737 @@
+```html
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>LABYRINTH OF FORCES: เขาวงกต 4 แรงธรรมชาติ (Pixel RPG)</title>
+    <!-- โหลด Tailwind CSS สำหรับจัดวาง Layout -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- โหลดฟอนต์แนวพิกเซลและฟอนต์การ์ตูนอ่านง่าย -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Mali:wght@500;600;700&family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+    <!-- โหลด Tone.js สำหรับเสียง Chiptune 8-bit -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+
+    <style>
+        /* ตั้งค่าฟอนต์หลักและการแสดงผลภาพแบบพิกเซลคมชัด */
+        body {
+            font-family: 'Mali', cursive, sans-serif;
+            background-color: #7dd3fc;
+            color: #451a03;
+            overflow: hidden;
+            touch-action: manipulation;
+            user-select: none;
+            image-rendering: pixelated;
+        }
+
+        .font-pixel-en {
+            font-family: 'Press Start 2P', monospace;
+            letter-spacing: 1px;
+        }
+
+        /* กรอบหน้าต่างสไตล์เกม RPG / Stardew Valley (ป้ายไม้และกล่องครีมอบอุ่น) */
+        .pixel-wood-panel {
+            background-color: #f59e0b;
+            background-image: repeating-linear-gradient(
+                0deg,
+                #d97706 0px,
+                #d97706 4px,
+                #f59e0b 4px,
+                #f59e0b 12px
+            );
+            border: 4px solid #451a03;
+            box-shadow:
+                inset 0 4px 0 #fcd34d,
+                inset 0 -4px 0 #92400e,
+                0 6px 0 #451a03;
+        }
+
+        .pixel-cream-box {
+            background-color: #fef3c7;
+            border: 4px solid #5c2d16;
+            box-shadow:
+                inset 0 4px 0 #fffbeb,
+                inset 0 -4px 0 #fde68a,
+                0 6px 0 #451a03;
+        }
+
+        .pixel-hud-bar {
+            background-color: #fffbeb;
+            border: 4px solid #5c2d16;
+            box-shadow:
+                inset 0 -3px 0 #fde68a,
+                0 4px 0 #451a03;
+        }
+
+        /* ปุ่มกดสไตล์พิกเซลนูนเด้ง */
+        .pixel-btn {
+            border: 4px solid #451a03;
+            box-shadow:
+                inset 0 4px 0 rgba(255, 255, 255, 0.45),
+                inset 0 -4px 0 rgba(0, 0, 0, 0.25),
+                0 5px 0 #451a03;
+            transition: transform 0.08s steps(2), box-shadow 0.08s steps(2);
+            cursor: pointer;
+        }
+
+        .pixel-btn:hover {
+            filter: brightness(1.06);
+            transform: translateY(-2px);
+            box-shadow:
+                inset 0 4px 0 rgba(255, 255, 255, 0.55),
+                inset 0 -4px 0 rgba(0, 0, 0, 0.25),
+                0 7px 0 #451a03;
+        }
+
+        .pixel-btn:active {
+            transform: translateY(4px);
+            box-shadow:
+                inset 0 2px 0 rgba(255, 255, 255, 0.3),
+                0 1px 0 #451a03;
+        }
+
+        /* ปุ่ม D-Pad พิกเซลสำหรับมือถือ */
+        .pixel-dpad {
+            background-color: #fde68a;
+            border: 3px solid #5c2d16;
+            box-shadow: inset 0 3px 0 #fffbeb, 0 4px 0 #451a03;
+        }
+        .pixel-dpad:active {
+            background-color: #f59e0b;
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 #451a03;
+        }
+
+        /* เอฟเฟกต์สั่นสะเทือนหน้าจอแบบพิกเซล */
+        @keyframes pixelShake {
+            0%, 100% { transform: translate(0, 0); }
+            20% { transform: translate(-8px, 6px); }
+            40% { transform: translate(8px, -6px); }
+            60% { transform: translate(-6px, -4px); }
+            80% { transform: translate(6px, 4px); }
+        }
+        .shake-active {
+            animation: pixelShake 0.4s steps(4) both;
+        }
+
+        /* ตัวอักษรมีขอบเงาพิกเซล */
+        .pixel-text-shadow {
+            text-shadow: 3px 3px 0px #451a03, -1px -1px 0px #451a03, 1px -1px 0px #451a03, -1px 1px 0px #451a03;
+        }
+
+        .pixel-text-shadow-sm {
+            text-shadow: 2px 2px 0px #451a03;
+        }
+
+        canvas {
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+        }
+    </style>
+</head>
+<body class="w-screen h-screen flex flex-col items-center justify-between relative overflow-hidden">
+
+    <!-- ฉากหลังพิกเซลมีชีวิตเต็มหน้าจอ (ท้องฟ้า เมฆลอย ทุ่งหญ้า ดอกไม้) -->
+    <canvas id="bgWorldCanvas" class="fixed inset-0 w-full h-full z-0 pointer-events-none"></canvas>
+
+    <!-- ===================================================================== -->
+    <!-- ส่วนหัวแสดงสถานะผู้เล่น (Cozy RPG HUD) - แสดงตอนกำลังเล่นเกม -->
+    <!-- ===================================================================== -->
+    <header id="gameHud" class="hidden relative z-10 w-full max-w-4xl px-2 pt-2 sm:px-4 sm:pt-3">
+        <div class="pixel-hud-bar rounded-xl p-2 sm:px-4 sm:py-2.5 flex flex-wrap items-center justify-between gap-2">
+            <!-- ข้อมูลตัวละครที่เลือก -->
+            <div class="flex items-center gap-2">
+                <div class="w-10 h-10 rounded-lg bg-amber-200 border-2 border-amber-900 flex items-center justify-center overflow-hidden shadow-inner">
+                    <canvas id="hudAvatarCanvas" width="32" height="32" class="w-8 h-8"></canvas>
+                </div>
+                <div>
+                    <div id="hudCharName" class="text-xs sm:text-sm font-bold text-amber-950 leading-tight">นักสำรวจโปรตอน</div>
+                    <div class="text-[11px] font-semibold text-emerald-700">ฟิสิกส์ ม.5 • แรงในธรรมชาติ</div>
+                </div>
+            </div>
+
+            <!-- แถบพลังใจ (HP) และ คะแนนดาว -->
+            <div class="flex items-center gap-2 sm:gap-4 flex-1 sm:flex-initial justify-end">
+                <!-- แถบ HP -->
+                <div class="flex flex-col w-28 sm:w-40">
+                    <div class="flex justify-between text-[11px] sm:text-xs font-bold mb-0.5">
+                        <span class="text-rose-600">❤️ พลังใจ</span>
+                        <span id="hpText" class="text-amber-950">100/100</span>
+                    </div>
+                    <div class="w-full h-3.5 bg-amber-950/20 rounded-md p-0.5 border-2 border-amber-950">
+                        <div id="hpBar" class="h-full bg-emerald-500 transition-all duration-200" style="width: 100%;"></div>
+                    </div>
+                </div>
+
+                <!-- คะแนน -->
+                <div class="bg-amber-200 border-2 border-amber-950 px-2.5 py-1 rounded-lg text-center min-w-[68px]">
+                    <div class="text-[10px] font-bold text-amber-800 leading-none">⭐ แต้ม</div>
+                    <div id="scoreText" class="text-sm sm:text-base font-bold text-amber-950 leading-tight">100</div>
+                </div>
+
+                <!-- ปุ่มเสียง และ ปุ่มกลับหน้าเมนู -->
+                <div class="flex items-center gap-1.5">
+                    <button id="soundToggleBtn" title="เปิด/ปิดเสียง 8-bit" class="pixel-btn bg-amber-300 text-amber-950 px-2.5 py-1.5 rounded-lg text-sm font-bold">
+                        🔊
+                    </button>
+                    <button id="homeMenuBtn" title="กลับหน้าเมนูหลัก" class="pixel-btn bg-sky-300 text-amber-950 px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold">
+                        🏠
+                    </button>
+                </div>
+            </div>
+
+            <!-- แถบสถานะศาลเจ้า 4 แรงที่ปลดล็อกแล้ว -->
+            <div class="w-full grid grid-cols-4 gap-1.5 pt-1.5 mt-1 border-t-2 border-amber-900/20 text-[10px] sm:text-xs font-bold">
+                <div id="badge-gravity" class="flex items-center justify-center gap-1 py-1 px-1 rounded-md bg-purple-200/80 border-2 border-purple-800 text-purple-950 opacity-60">
+                    <span>🍎</span> <span class="truncate">1. โน้มถ่วง</span>
+                </div>
+                <div id="badge-em" class="flex items-center justify-center gap-1 py-1 px-1 rounded-md bg-sky-200/80 border-2 border-sky-800 text-sky-950 opacity-60">
+                    <span>🧲</span> <span class="truncate">2. แม่เหล็กไฟฟ้า</span>
+                </div>
+                <div id="badge-strong" class="flex items-center justify-center gap-1 py-1 px-1 rounded-md bg-rose-200/80 border-2 border-rose-800 text-rose-950 opacity-60">
+                    <span>💎</span> <span class="truncate">3. นิวเคลียร์เข้ม</span>
+                </div>
+                <div id="badge-weak" class="flex items-center justify-center gap-1 py-1 px-1 rounded-md bg-emerald-200/80 border-2 border-emerald-800 text-emerald-950 opacity-60">
+                    <span>🍄</span> <span class="truncate">4. นิวเคลียร์อ่อน</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- ===================================================================== -->
+    <!-- พื้นที่เล่นเกมหลัก (Maze Canvas + Pixel Frame) -->
+    <!-- ===================================================================== -->
+    <main id="gamePlayArea" class="hidden relative z-10 w-full max-w-4xl flex-1 flex flex-col items-center justify-center px-2 pb-2">
+        <div id="canvasFrame" class="relative bg-amber-900 p-2 sm:p-3 rounded-2xl border-4 border-amber-950 shadow-xl flex items-center justify-center">
+            <canvas id="gameCanvas" class="rounded-lg border-2 border-amber-950"></canvas>
+
+            <!-- ป้ายแจ้งเตือนลอยกลางจอแบบพิกเซล -->
+            <div id="gameToast" class="pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 z-20 transition-all duration-200 opacity-0 -translate-y-2">
+                <div id="gameToastInner" class="px-3.5 py-1.5 rounded-xl bg-amber-100 border-3 border-amber-950 text-amber-950 text-xs sm:text-sm font-bold shadow-md whitespace-nowrap">
+                    ข้อความแจ้งเตือน
+                </div>
+            </div>
+        </div>
+
+        <!-- ปุ่มควบคุมบนหน้าจอมือถือ (Pixel D-Pad) -->
+        <div class="mt-2 flex items-center justify-between w-full max-w-md px-3 sm:hidden">
+            <div class="pixel-cream-box px-3 py-2 rounded-xl text-[11px] font-bold text-amber-950 leading-snug">
+                <div>🚩 ปลดล็อกศาลเจ้า 4 แรง</div>
+                <div>🌈 แล้วเข้าสู่ <span class="text-sky-700">ซุ้มประตูสายรุ้ง</span></div>
+            </div>
+            <div class="grid grid-cols-3 gap-1 w-32 h-32">
+                <div></div>
+                <button type="button" data-dir="UP" class="pixel-dpad rounded-lg flex items-center justify-center text-amber-950 text-lg font-bold">▲</button>
+                <div></div>
+                <button type="button" data-dir="LEFT" class="pixel-dpad rounded-lg flex items-center justify-center text-amber-950 text-lg font-bold">◀</button>
+                <div class="rounded-lg bg-amber-200/70 border-2 border-amber-900 flex items-center justify-center text-[9px] font-bold text-amber-900">เดิน</div>
+                <button type="button" data-dir="RIGHT" class="pixel-dpad rounded-lg flex items-center justify-center text-amber-950 text-lg font-bold">▶</button>
+                <div></div>
+                <button type="button" data-dir="DOWN" class="pixel-dpad rounded-lg flex items-center justify-center text-amber-950 text-lg font-bold">▼</button>
+                <div></div>
+            </div>
+        </div>
+
+        <!-- แถบคำแนะนำปุ่มบนคอมพิวเตอร์ -->
+        <div class="hidden sm:flex items-center justify-center gap-4 mt-2 pixel-cream-box px-4 py-1.5 rounded-xl text-xs font-bold text-amber-950">
+            <span>⌨️ กดปุ่ม <b>W A S D</b> หรือ <b>ลูกศร ▲▼◀▶</b> เพื่อเดิน</span>
+            <span>•</span>
+            <span>🍎 เก็บแอปเปิล (+10 HP)</span>
+            <span>•</span>
+            <span>🌈 เป้าหมาย: ซุ้มประตูสายรุ้ง</span>
+        </div>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- หน้าเมนูหลักแบบเกมพิกเซลสดใส (Pixel Mini-Game Title Screen) -->
+    <!-- ===================================================================== -->
+    <section id="mainMenuScreen" class="relative z-20 w-full h-full flex flex-col items-center justify-center p-3 sm:p-6 overflow-y-auto">
+        <div class="w-full max-w-xl flex flex-col items-center my-auto">
+
+            <!-- ป้ายชื่อเกมสไตล์แผ่นไม้แขวนเกมฟาร์ม -->
+            <div class="pixel-wood-panel rounded-2xl px-5 py-4 sm:px-8 sm:py-5 text-center w-full mb-4 relative">
+                <!-- หมุดตอกมุมป้ายไม้ -->
+                <span class="absolute top-2 left-2 w-2.5 h-2.5 bg-amber-950 rounded-none"></span>
+                <span class="absolute top-2 right-2 w-2.5 h-2.5 bg-amber-950 rounded-none"></span>
+                <span class="absolute bottom-2 left-2 w-2.5 h-2.5 bg-amber-950 rounded-none"></span>
+                <span class="absolute bottom-2 right-2 w-2.5 h-2.5 bg-amber-950 rounded-none"></span>
+
+                <div class="inline-block bg-emerald-500 border-2 border-amber-950 text-white text-[11px] sm:text-xs font-bold px-3 py-0.5 rounded-full mb-2 shadow-sm">
+                    🌱 PHYSICS PIXEL ADVENTURE • ม.5
+                </div>
+
+                <h1 class="font-pixel-en text-lg sm:text-2xl md:text-3xl text-yellow-200 pixel-text-shadow leading-snug">
+                    LABYRINTH<br>OF FORCES
+                </h1>
+                <p class="text-base sm:text-xl font-bold text-white pixel-text-shadow-sm mt-1.5">
+                    เขาวงกต 4 แรงธรรมชาติ
+                </p>
+            </div>
+
+            <!-- กล่องเลือกตัวละครพิกเซลและแสดงตัวอย่างแอนิเมชัน -->
+            <div class="pixel-cream-box rounded-2xl p-4 sm:p-5 w-full mb-4">
+                <div class="text-center text-xs sm:text-sm font-bold text-amber-950 mb-3">
+                    ✨ เลือกตัวละครนักสำรวจของคุณ ✨
+                </div>
+
+                <div class="grid grid-cols-3 gap-2 sm:gap-3">
+                    <!-- ตัวละคร 1: นักสำรวจโปรตอน -->
+                    <button type="button" data-char="proton" class="char-select-btn pixel-btn bg-rose-200 rounded-xl p-2 sm:p-3 flex flex-col items-center ring-4 ring-amber-950">
+                        <canvas id="preview-proton" width="48" height="48" class="w-12 h-12 sm:w-14 sm:h-14 mb-1"></canvas>
+                        <span class="text-xs sm:text-sm font-bold text-rose-950">น้องโปรตอน</span>
+                        <span class="text-[10px] font-semibold text-rose-800">ประจุบวก (+)</span>
+                    </button>
+
+                    <!-- ตัวละคร 2: ภูตอิเล็กตรอน -->
+                    <button type="button" data-char="electron" class="char-select-btn pixel-btn bg-sky-100 rounded-xl p-2 sm:p-3 flex flex-col items-center opacity-85">
+                        <canvas id="preview-electron" width="48" height="48" class="w-12 h-12 sm:w-14 sm:h-14 mb-1"></canvas>
+                        <span class="text-xs sm:text-sm font-bold text-sky-950">ภูตอิเล็กตรอน</span>
+                        <span class="text-[10px] font-semibold text-sky-800">ประจุลบ (-)</span>
+                    </button>
+
+                    <!-- ตัวละคร 3: อัศวินนิวตรอน -->
+                    <button type="button" data-char="neutron" class="char-select-btn pixel-btn bg-amber-100 rounded-xl p-2 sm:p-3 flex flex-col items-center opacity-85">
+                        <canvas id="preview-neutron" width="48" height="48" class="w-12 h-12 sm:w-14 sm:h-14 mb-1"></canvas>
+                        <span class="text-xs sm:text-sm font-bold text-amber-950">อัศวินนิวตรอน</span>
+                        <span class="text-[10px] font-semibold text-amber-800">เป็นกลาง (0)</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- ปุ่มกดหลักของหน้าเมนู -->
+            <div class="w-full grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <button id="startGameBtn" class="pixel-btn bg-emerald-400 hover:bg-emerald-300 text-amber-950 font-bold text-base sm:text-lg py-3.5 px-5 rounded-2xl flex items-center justify-center gap-2">
+                    <span>▶️</span> <span>เริ่มผจญภัย!</span>
+                </button>
+                <button id="openGuideBtn" class="pixel-btn bg-amber-300 hover:bg-amber-200 text-amber-950 font-bold text-base sm:text-lg py-3.5 px-5 rounded-2xl flex items-center justify-center gap-2">
+                    <span>📖</span> <span>คู่มือ 4 แรง</span>
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- หน้าต่างคู่มือ 4 แรงธรรมชาติ (Cozy Pixel Handbook Modal) -->
+    <!-- ===================================================================== -->
+    <div id="guideModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-amber-950/60 backdrop-blur-xs p-3 sm:p-4">
+        <div class="pixel-cream-box rounded-2xl p-4 sm:p-6 w-full max-w-xl max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b-4 border-amber-900/20 pb-2.5 mb-3">
+                <h2 class="text-lg sm:text-xl font-bold text-amber-950">📖 คู่มือศาลเจ้า 4 แรงธรรมชาติ</h2>
+                <button id="closeGuideBtn" class="pixel-btn bg-rose-400 text-white px-3 py-1 rounded-lg text-sm font-bold">✕</button>
+            </div>
+
+            <p class="text-xs sm:text-sm text-amber-900 font-semibold mb-3">
+                เดินสำรวจเขาวงกตสวนพฤกษชาติ ตอบคำถามฟิสิกส์ ม.5 ที่ศาลเจ้าทั้ง 4 แห่งเพื่อเปิดทางไปสู่ซุ้มประตูสายรุ้ง!
+            </p>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs mb-4">
+                <div class="p-3 rounded-xl bg-purple-100 border-3 border-purple-800">
+                    <div class="font-bold text-purple-950 text-sm mb-1">🍎 1. ศาลเจ้าแรงโน้มถ่วง</div>
+                    <p class="text-purple-900">ถามเรื่องมวล น้ำหนัก สนามโน้มถ่วง • <b>ตอบผิด:</b> โดนแรงโน้มถ่วงบีบตัวแบนแต๊ดแต๋ (-15 HP)</p>
+                </div>
+                <div class="p-3 rounded-xl bg-sky-100 border-3 border-sky-800">
+                    <div class="font-bold text-sky-950 text-sm mb-1">🧲 2. ศาลเจ้าแรงแม่เหล็กไฟฟ้า</div>
+                    <p class="text-sky-900">ถามเรื่องประจุ สนามแม่เหล็ก กฎมือขวา • <b>ตอบผิด:</b> โดนสายฟ้าช็อตกระเด็นถอยหลัง (-15 HP)</p>
+                </div>
+                <div class="p-3 rounded-xl bg-rose-100 border-3 border-rose-800">
+                    <div class="font-bold text-rose-950 text-sm mb-1">💎 3. ศาลเจ้าแรงนิวเคลียร์เข้ม</div>
+                    <p class="text-rose-900">ถามเรื่องแรงยึดเหนี่ยวนิวเคลียส ระยะ 10⁻¹⁵ m • <b>ตอบผิด:</b> คลื่นพลังกระแทก (-15 HP)</p>
+                </div>
+                <div class="p-3 rounded-xl bg-emerald-100 border-3 border-emerald-800">
+                    <div class="font-bold text-emerald-950 text-sm mb-1">🍄 4. ศาลเจ้าแรงนิวเคลียร์อ่อน</div>
+                    <p class="text-emerald-900">ถามเรื่องการสลายตัวบีตา การเปลี่ยนควาร์ก • <b>ตอบผิด:</b> สถานะปั่นป่วน (-15 HP)</p>
+                </div>
+            </div>
+
+            <button id="closeGuideBottomBtn" class="pixel-btn w-full bg-emerald-400 text-amber-950 font-bold py-2.5 rounded-xl text-sm sm:text-base">
+                เข้าใจแล้ว ลุยกันเลย!
+            </button>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- หน้าต่างคำถามสไตล์กล่องข้อความเกม RPG (Pixel RPG Dialog Box) -->
+    <!-- ===================================================================== -->
+    <div id="quizModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-amber-950/65 p-3 sm:p-4 overflow-y-auto">
+        <div id="quizCard" class="pixel-cream-box rounded-2xl p-4 sm:p-6 w-full max-w-xl my-auto">
+            <!-- ป้ายชื่อศาลเจ้าแรง -->
+            <div class="flex items-center justify-between mb-3">
+                <span id="quizForceBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs sm:text-sm font-bold border-2 border-amber-950 bg-purple-200 text-purple-950">
+                    🍎 ศาลเจ้าแรงโน้มถ่วง
+                </span>
+                <span class="text-xs font-bold text-amber-800 bg-amber-200/80 px-2.5 py-0.5 rounded-md border border-amber-800/30">
+                    ฟิสิกส์ ม.5
+                </span>
+            </div>
+
+            <!-- โจทย์คำถาม -->
+            <div class="bg-white/80 border-2 border-amber-900/30 rounded-xl p-3.5 mb-3.5">
+                <h3 id="quizQuestionText" class="text-sm sm:text-base font-bold text-amber-950 leading-relaxed">
+                    คำถามจะปรากฏที่นี่...
+                </h3>
+            </div>
+
+            <!-- ตัวเลือก 4 ข้อ -->
+            <div id="quizOptionsContainer" class="space-y-2 mb-3.5">
+                <!-- สร้างด้วย JS -->
+            </div>
+
+            <!-- กล่องคำอธิบายเฉลย -->
+            <div id="quizFeedbackBox" class="hidden p-3 rounded-xl border-2 mb-3.5 text-xs sm:text-sm leading-relaxed">
+                <div id="quizFeedbackTitle" class="font-bold mb-1">ผลการตอบคำถาม</div>
+                <p id="quizFeedbackDesc" class="font-medium"></p>
+            </div>
+
+            <!-- ปุ่มดำเนินการต่อ -->
+            <button id="quizContinueBtn" class="hidden pixel-btn w-full py-3 px-4 rounded-xl font-bold text-sm sm:text-base">
+                ดำเนินการต่อ
+            </button>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- หน้าจอสรุปผล (Victory / Game Over Pixel Screen) -->
+    <!-- ===================================================================== -->
+    <div id="endModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-amber-950/70 p-4">
+        <div class="pixel-cream-box rounded-2xl p-5 sm:p-7 w-full max-w-md text-center">
+            <div id="endIcon" class="text-5xl sm:text-6xl mb-2">🏆</div>
+            <h2 id="endTitle" class="text-xl sm:text-2xl font-bold text-amber-950 mb-1">ภารกิจสำเร็จ!</h2>
+            <p id="endSubtitle" class="text-xs sm:text-sm font-semibold text-amber-800 mb-4">คุณผ่านเขาวงกต 4 แรงธรรมชาติได้สำเร็จแล้ว!</p>
+
+            <div class="bg-amber-200/70 border-3 border-amber-950 rounded-xl p-3.5 mb-5 space-y-2 text-xs sm:text-sm font-bold">
+                <div class="flex justify-between">
+                    <span class="text-amber-900">❤️ พลังใจคงเหลือ:</span>
+                    <span id="finalHpText" class="text-emerald-700">100 / 100 HP</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-amber-900">⭐ คะแนนรวมสุทธิ:</span>
+                    <span id="finalScoreText" class="text-amber-950 text-base">120 แต้ม</span>
+                </div>
+                <div class="pt-2 border-t-2 border-amber-900/20">
+                    <div class="text-[11px] text-amber-800 mb-0.5">ฉายานักฟิสิกส์พิกเซล</div>
+                    <div id="finalRankText" class="text-sm sm:text-base text-sky-800">🌟 ปรมาจารย์ฟิสิกส์ ม.5</div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5">
+                <button id="restartGameBtn" class="pixel-btn bg-emerald-400 text-amber-950 font-bold py-3 px-4 rounded-xl text-sm sm:text-base">
+                    🔄 เล่นอีกครั้ง
+                </button>
+                <button id="endToMenuBtn" class="pixel-btn bg-amber-300 text-amber-950 font-bold py-3 px-4 rounded-xl text-sm sm:text-base">
+                    🏠 หน้าเมนู
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * ============================================================================
+         * 1. ระบบเสียง 8-Bit Chiptune สังเคราะห์ด้วย Tone.js (ไม่ต้องใช้ไฟล์เสียงภายนอก)
+         * ============================================================================
+         */
+        class ChiptuneSound {
+            constructor() {
+                this.enabled = true;
+                this.initialized = false;
+                this.synth = null;
+            }
+
+            async init() {
+                if (this.initialized) return;
+                try {
+                    await Tone.start();
+                    // ใช้ Square/Triangle wave เพื่อให้ได้เสียงเหมือนเกมบอย / แฟมิคอม 8-bit
+                    this.synth = new Tone.PolySynth(Tone.Synth, {
+                        oscillator: { type: "square" },
+                        envelope: { attack: 0.01, decay: 0.1, sustain: 0.05, release: 0.1 }
+                    }).toDestination();
+                    this.synth.volume.value = -12;
+                    this.initialized = true;
+                } catch (e) {
+                    console.warn("Audio init skipped:", e);
+                }
+            }
+
+            playClick() {
+                if (!this.enabled || !this.initialized) return;
+                this.synth.triggerAttackRelease("E5", "32n", undefined, 0.3);
+            }
+
+            playStep() {
+                if (!this.enabled || !this.initialized) return;
+                this.synth.triggerAttackRelease("G4", "64n", undefined, 0.15);
+            }
+
+            playApple() {
+                if (!this.enabled || !this.initialized) return;
+                const now = Tone.now();
+                this.synth.triggerAttackRelease("C5", "32n", now, 0.4);
+                this.synth.triggerAttackRelease("E5", "32n", now + 0.06, 0.4);
+                this.synth.triggerAttackRelease("G5", "16n", now + 0.12, 0.4);
+            }
+
+            playShrineOpen() {
+                if (!this.enabled || !this.initialized) return;
+                const now = Tone.now();
+                this.synth.triggerAttackRelease("C5", "16n", now, 0.5);
+                this.synth.triggerAttackRelease("E5", "16n", now + 0.08, 0.5);
+                this.synth.triggerAttackRelease("G5", "16n", now + 0.16, 0.5);
+                this.synth.triggerAttackRelease("C6", "8n", now + 0.24, 0.5);
+            }
+
+            playPenalty(forceType) {
+                if (!this.enabled || !this.initialized) return;
+                const now = Tone.now();
+                if (forceType === 'gravity') {
+                    this.synth.triggerAttackRelease("G2", "8n", now, 0.7);
+                    this.synth.triggerAttackRelease("C2", "4n", now + 0.1, 0.7);
+                } else if (forceType === 'em') {
+                    this.synth.triggerAttackRelease("B5", "32n", now, 0.6);
+                    this.synth.triggerAttackRelease("F5", "32n", now + 0.05, 0.6);
+                    this.synth.triggerAttackRelease("B4", "16n", now + 0.1, 0.6);
+                } else {
+                    this.synth.triggerAttackRelease("D3", "16n", now, 0.7);
+                    this.synth.triggerAttackRelease("Ab2", "8n", now + 0.08, 0.7);
+                }
+            }
+
+            playVictory() {
+                if (!this.enabled || !this.initialized) return;
+                const now = Tone.now();
+                const notes = ["C5", "E5", "G5", "C6", "G5", "C6"];
+                const times = [0, 0.1, 0.2, 0.3, 0.45, 0.6];
+                notes.forEach((n, i) => {
+                    this.synth.triggerAttackRelease(n, "16n", now + times[i], 0.5);
+                });
+            }
+
+            playGameOver() {
+                if (!this.enabled || !this.initialized) return;
+                const now = Tone.now();
+                this.synth.triggerAttackRelease("E4", "8n", now, 0.5);
+                this.synth.triggerAttackRelease("Eb4", "8n", now + 0.18, 0.5);
+                this.synth.triggerAttackRelease("D4", "8n", now + 0.36, 0.5);
+                this.synth.triggerAttackRelease("C4", "4n", now + 0.54, 0.5);
+            }
+        }
+
+        const soundFX = new ChiptuneSound();
+
+        /**
+         * ============================================================================
+         * 2. ตัวละครพิกเซลน่ารัก 3 แบบ (วาดด้วย Pixel Grid 12x12)
+         * ============================================================================
+         */
+        const CHARACTERS = {
+            proton: {
+                id: 'proton',
+                name: 'น้องโปรตอน (+)',
+                primary: '#f43f5e',   // แดงชมพูสดใส
+                secondary: '#ffe4e6', // ครีมอ่อน
+                hat: '#fbbf24',       // หมวกฟางสีทอง
+                eye: '#1e1b4b',
+                badge: '+'
+            },
+            electron: {
+                id: 'electron',
+                name: 'ภูตอิเล็กตรอน (-)',
+                primary: '#0ea5e9',   // ฟ้าสดใส
+                secondary: '#e0f2fe',
+                hat: '#a855f7',       // หมวกเวทมนตร์สีม่วง
+                eye: '#1e1b4b',
+                badge: '-'
+            },
+            neutron: {
+                id: 'neutron',
+                name: 'อัศวินนิวตรอน (0)',
+                primary: '#10b981',   // เขียวมรกต
+                secondary: '#fef3c7',
+                hat: '#f97316',       // ผ้าพันคอส้ม
+                eye: '#1e1b4b',
+                badge: '0'
+            }
+        };
+
+        let selectedCharId = 'proton';
+
+        /**
+         * ฟังก์ชันวาดสไปรต์ตัวละครพิกเซลลงบน Canvas ใดๆ
+         */
+        function drawPixelCharacter(ctx, cx, cy, size, charId, bounceOffset = 0, isSquished = false) {
+            const char = CHARACTERS[charId] || CHARACTERS.proton;
+            const p = size / 12; // 1 หน่วยพิกเซล
+
+            ctx.save();
+            ctx.translate(cx, cy + bounceOffset);
+
+            // ถ้าโดนแรงโน้มถ่วงบีบอัด จะแบนลงเหมือนแพนเค้ก
+            if (isSquished) {
+                ctx.scale(1.45, 0.45);
+                ctx.translate(0, p * 5);
+            }
+
+            // เงาใต้เท้าบนพื้นหญ้า
+            ctx.fillStyle = 'rgba(20, 83, 45, 0.35)';
+            ctx.fillRect(-p * 4, p * 4.5, p * 8, p * 1.5);
+
+            // หมวก / เครื่องประดับบนหัว
+            ctx.fillStyle = char.hat;
+            ctx.fillRect(-p * 4, -p * 5.5, p * 8, p * 2);
+            ctx.fillRect(-p * 2.5, -p * 7, p * 5, p * 1.5);
+
+            // ลำตัวกลมป้อมสไตล์ตัวการ์ตูนพิกเซล
+            ctx.fillStyle = '#451a03'; // ขอบพิกเซลสีน้ำตาลเข้ม
+            ctx.fillRect(-p * 4.5, -p * 3.5, p * 9, p * 8);
+
+            ctx.fillStyle = char.primary; // สีตัวหลัก
+            ctx.fillRect(-p * 3.5, -p * 2.5, p * 7, p * 6);
+
+            // แก้มและหน้าท้องสีอ่อน
+            ctx.fillStyle = char.secondary;
+            ctx.fillRect(-p * 2.5, -p * 1.5, p * 5, p * 4);
+
+            // ดวงตาพิกเซลกลมโต
+            ctx.fillStyle = char.eye;
+            ctx.fillRect(-p * 2, -p * 0.5, p * 1.2, p * 1.5);
+            ctx.fillRect(p * 0.8, -p * 0.5, p * 1.2, p * 1.5);
+
+            // แววตาวิบวับสีขาว
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(-p * 2, -p * 0.5, p * 0.6, p * 0.6);
+            ctx.fillRect(p * 0.8, -p * 0.5, p * 0.6, p * 0.6);
+
+            // แก้มแดงน่ารัก
+            ctx.fillStyle = '#fda4af';
+            ctx.fillRect(-p * 3, p * 0.8, p * 1, p * 0.8);
+            ctx.fillRect(p * 2, p * 0.8, p * 1, p * 0.8);
+
+            // เท้าเล็กๆ สองข้าง
+            ctx.fillStyle = '#451a03';
+            ctx.fillRect(-p * 3, p * 3.5, p * 2, p * 1.5);
+            ctx.fillRect(p * 1, p * 3.5, p * 2, p * 1.5);
+
+            ctx.restore();
+        }
+
+        /**
+         * ============================================================================
+         * 3. ฉากหลังพิกเซลมีชีวิต (Animated Cozy Pixel World Background)
+         * ============================================================================
+         */
+        const bgCanvas = document.getElementById('bgWorldCanvas');
+        const bgCtx = bgCanvas.getContext('2d');
+
+        let clouds = [
+            { x: 0.1, y: 0.12, speed: 0.012, scale: 1.1 },
+            { x: 0.45, y: 0.08, speed: 0.008, scale: 0.85 },
+            { x: 0.8, y: 0.18, speed: 0.015, scale: 1.2 }
+        ];
+
+        let butterflies = [
+            { x: 0.2, y: 0.78, color: '#fef08a', phase: 0 },
+            { x: 0.75, y: 0.82, color: '#f9a8d4', phase: 2 },
+            { x: 0.5, y: 0.86, color: '#bae6fd', phase: 4 }
+        ];
+
+        function resizeBgCanvas() {
+            bgCanvas.width = window.innerWidth;
+            bgCanvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeBgCanvas);
+
+        function drawPixelCloud(ctx, x, y, scale) {
+            const p = Math.floor(6 * scale);
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(x, y, p * 10, p * 3);
+            ctx.fillRect(x + p * 2, y - p * 2, p * 6, p * 2);
+            ctx.fillRect(x + p * 4, y - p * 3, p * 3, p * 1);
+            // เงาใต้ก้อนเมฆสีฟ้าอ่อน
+            ctx.fillStyle = '#e0f2fe';
+            ctx.fillRect(x + p, y + p * 2, p * 8, p * 1);
+        }
+
+        function drawPixelTree(ctx, x, y, size) {
+            const p = size / 10;
+            // ลำต้นไม้
+            ctx.fillStyle = '#78350f';
+            ctx.fillRect(x - p * 1.2, y, p * 2.4, p * 4);
+            // พุ่มใบไม้พิกเซล 3 ชั้น
+            ctx.fillStyle = '#15803d';
+            ctx.fillRect(x - p * 4.5, y - p * 2, p * 9, p * 2.5);
+            ctx.fillStyle = '#16a34a';
+            ctx.fillRect(x - p * 3.5, y - p * 4.5, p * 7, p * 3);
+            ctx.fillStyle = '#4ade80';
+            ctx.fillRect(x - p * 2, y - p * 6.5, p * 4, p * 2.5);
+        }
+
+        function drawAnimatedBackground(time) {
+            const w = bgCanvas.width;
+            const h = bgCanvas.height;
+            bgCtx.clearRect(0, 0, w, h);
+
+            // 1. ท้องฟ้าสีฟ้าสดใสไล่ระดับแบบแถบพิกเซล
+            bgCtx.fillStyle = '#38bdf8';
+            bgCtx.fillRect(0, 0, w, h * 0.35);
+            bgCtx.fillStyle = '#7dd3fc';
+            bgCtx.fillRect(0, h * 0.35, w, h * 0.3);
+            bgCtx.fillStyle = '#bae6fd';
+            bgCtx.fillRect(0, h * 0.65, w, h * 0.15);
+
+            // ดวงอาทิตย์พิกเซลยิ้มแฉ่งมุมขวาบน
+            const sunX = w - 75;
+            const sunY = 65;
+            bgCtx.fillStyle = '#fde047';
+            bgCtx.fillRect(sunX - 24, sunY - 24, 48, 48);
+            bgCtx.fillStyle = '#facc15';
+            bgCtx.fillRect(sunX - 28, sunY - 16, 56, 32);
+            bgCtx.fillRect(sunX - 16, sunY - 28, 32, 56);
+
+            // 2. ก้อนเมฆพิกเซลลอยเอื่อยๆ
+            clouds.forEach(c => {
+                c.x += c.speed * 0.016;
+                if (c.x > 1.15) c.x = -0.15;
+                drawPixelCloud(bgCtx, c.x * w, c.y * h, c.scale);
+            });
+
+            // 3. เนินเขาสีเขียวไกลๆ
+            const horizonY = h * 0.74;
+            bgCtx.fillStyle = '#4ade80';
+            bgCtx.fillRect(0, horizonY, w, h - horizonY);
+
+            // 4. พื้นทุ่งหญ้าฟาร์มด้านล่าง
+            const grassY = h * 0.80;
+            bgCtx.fillStyle = '#22c55e';
+            bgCtx.fillRect(0, grassY, w, h - grassY);
+
+            // ขอบดินน้ำตาลด้านล่างสุด
+            bgCtx.fillStyle = '#92400e';
+            bgCtx.fillRect(0, h - 18, w, 18);
+            bgCtx.fillStyle = '#15803d';
+            bgCtx.fillRect(0, h - 24, w, 6);
+
+            // ต้นไม้พิกเซลประดับซ้ายขวา
+            drawPixelTree(bgCtx, 48, grassY - 12, 55);
+            drawPixelTree(bgCtx, w - 55, grassY - 10, 60);
+            if (w > 640) {
+                drawPixelTree(bgCtx, 130, grassY - 5, 42);
+                drawPixelTree(bgCtx, w - 140, grassY - 6, 45);
+            }
+
+            // ดอกไม้พิกเซลเล็กๆ บนพื้นหญ้า
+            const flowerColors = ['#fef08a', '#f472b6', '#ffffff', '#c084fc'];
+            for (let i = 0; i < 14; i++) {
+                const fx = ((i * 97) % Math.max(300, w - 40)) + 20;
+                const fy = grassY + 14 + ((i * 31) % Math.max(20, (h - grassY - 42)));
+                bgCtx.fillStyle = flowerColors[i % flowerColors.length];
+                bgCtx.fillRect(fx, fy, 6, 6);
+                bgCtx.fillStyle = '#f59e0b';
+                bgCtx.fillRect(fx + 2, fy + 2, 2, 2);
+            }
+
+            // ผีเสื้อพิกเซลบินไปมา
+            butterflies.forEach((b, idx) => {
+                const bx = ((b.x + Math.sin(time * 0.8 + b.phase) * 0.08) * w);
+                const by = ((b.y + Math.cos(time * 2.2 + b.phase) * 0.025) * h);
+                const wingW = Math.abs(Math.sin(time * 12 + idx)) * 6 + 2;
+                bgCtx.fillStyle = b.color;
+                bgCtx.fillRect(bx - wingW, by, wingW, 5);
+                bgCtx.fillRect(bx + 2, by, wingW, 5);
+            });
+        }
+
+        /**
+         * ============================================================================
+         * 4. คลังคำถามฟิสิกส์ ม.5 เรื่องแรงในธรรมชาติ (4 ประเภท)
+         * ============================================================================
+         */
+        const QUESTION_BANK = {
+            gravity: [
+                {
+                    q: "ถ้าเรานำแอปเปิลมวล 1 kg จากโลกไปวางไว้บนดวงจันทร์ที่มีความเร่งโน้มถ่วงน้อยกว่าโลกประมาณ 6 เท่า ข้อใดกล่าวถูกต้อง?",
+                    options: [
+                        "ก. มวลและน้ำหนักลดลงเหลือ 1 ใน 6 เท่ากัน",
+                        "ข. มวลคงเดิม 1 kg แต่น้ำหนักลดลงเหลือประมาณ 1 ใน 6",
+                        "ค. น้ำหนักคงเดิม แต่มวลลดลงเหลือ 1 ใน 6",
+                        "ง. ทั้งมวลและน้ำหนักยังคงมีค่าเท่าเดิมไม่เปลี่ยนแปลง"
+                    ],
+                    answer: 1,
+                    explanation: "มวล (Mass) คือปริมาณเนื้อสารซึ่งมีค่าคงที่ทุกที่ในเอกภพ ส่วนน้ำหนัก (W = mg) จะแปรผันตามค่าความเข้มสนามโน้มถ่วง g ของดาวดวงนั้น"
+                },
+                {
+                    q: "ตามกฎแรงดึงดูดระหว่างมวลของนิวตัน หากระยะห่างระหว่างดาวเคราะห์สองดวงเพิ่มขึ้นเป็น 2 เท่า แรงโน้มถ่วงระหว่างดาวทั้งสองจะเป็นอย่างไร?",
+                    options: [
+                        "ก. เพิ่มขึ้นเป็น 2 เท่า",
+                        "ข. ลดลงเหลือ 1 ใน 2 ของเดิม",
+                        "ค. ลดลงเหลือ 1 ใน 4 ของเดิม",
+                        "ง. เพิ่มขึ้นเป็น 4 เท่า"
+                    ],
+                    answer: 2,
+                    explanation: "จากสมการ F = G(m₁m₂)/r² แรงโน้มถ่วงแปรผกผันกับกำลังสองของระยะห่าง (r²) เมื่อ r เพิ่มเป็น 2 เท่า แรงจึงลดลงเหลือ 1/(2²) = 1/4 เท่า"
+                },
+                {
+                    q: "เหตุใดดวงจันทร์จึงโคจรรอบโลกได้โดยไม่พุ่งชนโลกและไม่หลุดลอยออกไปในอวกาศ?",
+                    options: [
+                        "ก. เพราะในอวกาศไม่มีแรงโน้มถ่วงกระทำต่อดวงจันทร์",
+                        "ข. เพราะแรงแม่เหล็กโลกผลักดวงจันทร์ไว้ตลอดเวลา",
+                        "ค. เพราะแรงโน้มถ่วงทำหน้าที่เป็นแรงสู่ศูนย์กลางร่วมกับความเร็วในแนวสัมผัสวงโคจร",
+                        "ง. เพราะดวงจันทร์มีมวลน้อยกว่าโลกมากจึงลอยนิ่งอยู่กับที่"
+                    ],
+                    answer: 2,
+                    explanation: "แรงโน้มถ่วงที่โลกดึงดูดดวงจันทร์ทำหน้าที่เป็นแรงสู่ศูนย์กลาง (Fc) คอยเปลี่ยนทิศทางความเร็วของดวงจันทร์ให้เคลื่อนที่เป็นวงโคจรรอบโลก"
+                },
+                {
+                    q: "ข้อใดเปรียบเทียบความเข้มของ 'แรงโน้มถ่วง' กับแรงพื้นฐานอีก 3 ชนิดในธรรมชาติได้ถูกต้องที่สุด?",
+                    options: [
+                        "ก. มีค่าน้อยที่สุด แต่ส่งผลได้ในระยะไกลถึงอนันต์",
+                        "ข. มีค่ามากที่สุด และส่งผลในระยะสั้นระดับอะตอม",
+                        "ค. มีค่ามากกว่าแรงแม่เหล็กไฟฟ้า แต่มีพิสัยสั้นกว่า",
+                        "ง. กระทำเฉพาะกับวัตถุที่มีประจุไฟฟ้าเท่านั้น"
+                    ],
+                    answer: 0,
+                    explanation: "แรงโน้มถ่วงเป็นแรงที่อ่อนที่สุดในบรรดาแรงพื้นฐาน 4 ชนิด แต่เป็นแรงดึงดูดเสมอและมีพิสัยการทำงานไกลไม่จำกัด จึงควบคุมโครงสร้างระดับเอกภพ"
+                }
+            ],
+            em: [
+                {
+                    q: "เมื่อยิงอนุภาคอิเล็กตรอน (ประจุลบ) เคลื่อนที่เข้าไปในทิศตั้งฉากกับสนามแม่เหล็กสม่ำเสมอ ทิศทางของแรงแม่เหล็กที่กระทำต่ออิเล็กตรอนจะเป็นอย่างไร?",
+                    options: [
+                        "ก. มีทิศเดียวกับทิศการเคลื่อนที่ของอิเล็กตรอน",
+                        "ข. มีทิศตั้งฉากกับทั้งทิศความเร็วและทิศสนามแม่เหล็ก",
+                        "ค. มีทิศขนานกับเส้นสนามแม่เหล็กเสมอ",
+                        "ง. ไม่มีแรงกระทำเพราะอิเล็กตรอนมีมวลน้อยมาก"
+                    ],
+                    answer: 1,
+                    explanation: "ตามแรงลอเรนตซ์ (F = qvB sinθ) แรงแม่เหล็กจะตั้งฉากกับระนาบของความเร็ว (v) และสนามแม่เหล็ก (B) เสมอ ทำให้อนุภาคเบี่ยงเบนเป็นแนวโค้ง"
+                },
+                {
+                    q: "ในการใช้ 'กฎมือขวา' เพื่อหาทิศของแรงแม่เหล็กที่กระทำต่ออนุภาคประจุบวกที่เคลื่อนที่ในสนามแม่เหล็ก นิ้วทั้งสี่และนิ้วหัวแม่มือแทนปริมาณใด?",
+                    options: [
+                        "ก. นิ้วทั้งสี่ชี้ตามทิศสนามแม่เหล็ก, หัวแม่มือชี้ทิศความเร็ว",
+                        "ข. นิ้วทั้งสี่ชี้ตามทิศความเร็ว แล้วงอไปทางทิศสนามแม่เหล็ก, หัวแม่มือชี้ทิศแรง",
+                        "ค. นิ้วทั้งสี่ชี้ตามทิศแรง, หัวแม่มือชี้ทิศสนามไฟฟ้า",
+                        "ง. ใช้มือขวาได้เฉพาะกับอนุภาคที่มีประจุลบเท่านั้น"
+                    ],
+                    answer: 1,
+                    explanation: "กางมือขวาให้นิ้วทั้งสี่ชี้ไปตามทิศความเร็ว (v) แล้วกวาดนิ้วไปหาทิศสนามแม่เหล็ก (B) นิ้วหัวแม่มือจะชี้ทิศของแรง (F) สำหรับประจุบวก"
+                },
+                {
+                    q: "ปรากฏการณ์ในชีวิตประจำวันข้อใดเกิดจาก 'แรงแม่เหล็กไฟฟ้า' (Electromagnetic Force) เป็นหลัก?",
+                    options: [
+                        "ก. การที่ดาวเคราะห์โคจรรอบดวงอาทิตย์",
+                        "ข. แรงเสียดทานระหว่างพื้นรองเท้ากับพื้นถนน และแรงตึงเชือก",
+                        "ค. การยึดเหนี่ยวโปรตอนเข้าด้วยกันในนิวเคลียส",
+                        "ง. การสลายตัวให้รังสีบีตาของธาตุกัมมันตรังสี"
+                    ],
+                    answer: 1,
+                    explanation: "แรงสัมผัสในชีวิตประจำวัน เช่น แรงเสียดทาน แรงตึงเชือก แรงปฏิกิริยาตั้งฉาก ล้วนเกิดจากอันตรกิริยาทางไฟฟ้าระหว่างอะตอมที่ผิวสัมผัส"
+                },
+                {
+                    q: "อนุภาคโปรตอน (+) และอิเล็กตรอน (-) วางอยู่ห่างกันระยะหนึ่ง แรงไฟฟ้าที่กระทำระหว่างอนุภาคทั้งสองมีลักษณะอย่างไร?",
+                    options: [
+                        "ก. เป็นแรงผลักออกจากกัน เพราะมีมวลต่างกัน",
+                        "ข. เป็นแรงดึงดูดเข้าหากัน โดยมีขนาดของแรงกระทำเท่ากันตามกฎข้อที่ 3 ของนิวตัน",
+                        "ค. โปรตอนออกแรงดึงดูดมากกว่าอิเล็กตรอน เพราะโปรตอนมวลมากกว่า",
+                        "ง. เกิดแรงเฉพาะเมื่ออนุภาคทั้งสองเคลื่อนที่เท่านั้น"
+                    ],
+                    answer: 1,
+                    explanation: "ประจุต่างชนิดกันจะดึงดูดกัน และตามกฎการเคลื่อนที่ข้อที่ 3 ของนิวตัน แรงกิริยาและแรงปฏิกิริยาระหว่างประจุทั้งสองมีขนาดเท่ากันแต่ทิศตรงข้าม"
+                }
+            ],
+            strong: [
+                {
+                    q: "เหตุใดโปรตอนหลายตัวซึ่งมีประจุบวกเหมือนกันจึงสามารถอยู่รวมกันอย่างหนาแน่นภายในนิวเคลียสได้โดยไม่ระเบิดแยกออกจากกัน?",
+                    options: [
+                        "ก. เพราะแรงโน้มถ่วงระหว่างโปรตอนมีค่ามากกว่าแรงผลักทางไฟฟ้า",
+                        "ข. เพราะมีแรงนิวเคลียร์อย่างเข้มคอยยึดเหนี่ยวนิวคลีออนไว้ในระยะสั้นมาก",
+                        "ค. เพราะนิวตรอนมีประจุลบจึงช่วยดูดโปรตอนทั้งหมดไว้",
+                        "ง. เพราะอิเล็กตรอนวงในบีบอัดนิวเคลียสไว้จากภายนอก"
+                    ],
+                    answer: 1,
+                    explanation: "แรงนิวเคลียร์อย่างเข้ม (Strong Nuclear Force) มีความเข้มสูงกว่าแรงผลักทางไฟฟ้าประมาณ 100 เท่า จึงเอาชนะแรงผลักระหว่างโปรตอนในนิวเคลียสได้"
+                },
+                {
+                    q: "พิสัยการทำงาน (Range) ของแรงนิวเคลียร์อย่างเข้มมีค่าประมาณเท่าใด?",
+                    options: [
+                        "ก. ประมาณ 10⁻¹⁵ เมตร (ระดับขนาดของนิวเคลียส)",
+                        "ข. ประมาณ 10⁻¹⁰ เมตร (ระดับขนาดของอะตอม)",
+                        "ค. ประมาณ 1 เมตร",
+                        "ง. ไกลถึงระยะอนันต์เช่นเดียวกับแรงโน้มถ่วง"
+                    ],
+                    answer: 0,
+                    explanation: "แรงนิวเคลียร์อย่างเข้มทำงานเฉพาะในระยะสั้นมากระดับเฟมโตเมตร (~10⁻¹⁵ m) หากระยะห่างเกินกว่านี้แรงจะลดลงจนเป็นศูนย์ทันที"
+                },
+                {
+                    q: "อนุภาคสื่อนำแรง (Force Carrier) ที่ทำหน้าที่ส่งผ่านแรงนิวเคลียร์อย่างเข้มระหว่างควาร์กภายในโปรตอนและนิวตรอนมีชื่อว่าอะไร?",
+                    options: [
+                        "ก. โฟตอน (Photon)",
+                        "ข. กลูออน (Gluon)",
+                        "ค. กราวิตอน (Graviton)",
+                        "ง. โบซอน W และ Z (W & Z Bosons)"
+                    ],
+                    answer: 1,
+                    explanation: "กลูออน (Gluon มาจากคำว่า Glue ที่แปลว่ากาว) เป็นอนุภาคมูลฐานที่ยึดเหนี่ยวควาร์กเข้าด้วยกันด้วยแรงนิวเคลียร์อย่างเข้ม"
+                },
+                {
+                    q: "หากเทียบขนาดความแรงสัมพัทธ์ของแรงพื้นฐานทั้ง 4 ชนิดในระยะ 10⁻¹⁵ เมตร แรงใดมีขนาดมากที่สุด?",
+                    options: [
+                        "ก. แรงนิวเคลียร์อย่างเข้ม",
+                        "ข. แรงแม่เหล็กไฟฟ้า",
+                        "ค. แรงนิวเคลียร์อย่างอ่อน",
+                        "ง. แรงโน้มถ่วง"
+                    ],
+                    answer: 0,
+                    explanation: "ลำดับความแรงจากมากไปน้อยในระยะนิวเคลียสคือ: แรงนิวเคลียร์อย่างเข้ม > แรงแม่เหล็กไฟฟ้า > แรงนิวเคลียร์อย่างอ่อน > แรงโน้มถ่วง"
+                }
+            ],
+            weak: [
+                {
+                    q: "ปรากฏการณ์ทางนิวเคลียร์ข้อใดที่ถูกควบคุมโดย 'แรงนิวเคลียร์อย่างอ่อน' (Weak Nuclear Force)?",
+                    options: [
+                        "ก. การโคจรของอิเล็กตรอนรอบนิวเคลียส",
+                        "ข. การสลายตัวให้รังสีบีตา (Beta Decay) ที่นิวตรอนเปลี่ยนเป็นโปรตอน",
+                        "ค. การเกิดแรงตึงผิวของของเหลว",
+                        "ง. การดึงดูดระหว่างโลกกับดวงจันทร์"
+                    ],
+                    answer: 1,
+                    explanation: "แรงนิวเคลียร์อย่างอ่อนทำให้เกิดการเปลี่ยนชนิดของอนุภาค (เช่น นิวตรอนเปลี่ยนเป็นโปรตอน พร้อมปล่อยอิเล็กตรอนและแอนตินิวทริโนออกมา)"
+                },
+                {
+                    q: "ความสำคัญของแรงนิวเคลียร์อย่างอ่อนที่มีต่อดวงอาทิตย์และสิ่งมีชีวิตบนโลกคือข้อใด?",
+                    options: [
+                        "ก. ทำให้โลกหมุนรอบตัวเองอย่างสม่ำเสมอ",
+                        "ข. เป็นจุดเริ่มต้นของปฏิกิริยาฟิวชันบนดวงอาทิตย์ที่เปลี่ยนโปรตอนเป็นนิวตรอนเพื่อสร้างพลังงานแสงและความร้อน",
+                        "ค. ป้องกันไม่ให้ชั้นบรรยากาศโลกหลุดลอยไปในอวกาศ",
+                        "ง. ทำให้เกิดสนามแม่เหล็กโลกป้องกันลมสุริยะ"
+                    ],
+                    answer: 1,
+                    explanation: "ปฏิกิริยาฟิวชันในแกนกลางดวงอาทิตย์ต้องอาศัยแรงนิวเคลียร์อย่างอ่อนในการเปลี่ยนโปรตอนให้เป็นนิวตรอนเพื่อรวมตัวเป็นดิวเทอเรียมและฮีเลียม"
+                },
+                {
+                    q: "ในระดับอนุภาคมูลฐาน แรงนิวเคลียร์อย่างอ่อนสามารถทำให้เกิดการเปลี่ยนแปลงใดได้?",
+                    options: [
+                        "ก. เปลี่ยนชนิด (Flavor) ของควาร์ก เช่น เปลี่ยน Down quark เป็น Up quark",
+                        "ข. เพิ่มมวลของอิเล็กตรอนให้เท่ากับโปรตอน",
+                        "ค. ทำให้โฟตอนหยุดนิ่งอยู่กับที่",
+                        "ง. เปลี่ยนประจุของนิวเคลียสโดยไม่ปล่อยอนุภาคใดๆ ออกมาเลย"
+                    ],
+                    answer: 0,
+                    explanation: "แรงนิวเคลียร์อย่างอ่อนเป็นแรงชนิดเดียวในธรรมชาติที่สามารถเปลี่ยนชนิด (Flavor) ของควาร์กได้ ทำให้เกิดการสลายตัวของอนุภาค"
+                },
+                {
+                    q: "ระยะทำการของแรงนิวเคลียร์อย่างอ่อนมีลักษณะอย่างไรเมื่อเทียบกับแรงนิวเคลียร์อย่างเข้ม?",
+                    options: [
+                        "ก. สั้นมากยิ่งกว่าแรงนิวเคลียร์อย่างเข้ม (ประมาณ 10⁻¹⁸ เมตร)",
+                        "ข. ยาวกว่าแรงแม่เหล็กไฟฟ้า",
+                        "ค. ยาวเท่ากับรัศมีของอะตอม",
+                        "ง. ส่งผลไกลถึงระดับกาแล็กซี"
+                    ],
+                    answer: 0,
+                    explanation: "แรงนิวเคลียร์อย่างอ่อนมีพิสัยการทำงานสั้นที่สุดในบรรดาแรงทั้ง 4 ชนิด (ประมาณ 10⁻¹⁸ เมตร) เนื่องจากอนุภาคสื่อนำแรง (W และ Z Bosons) มีมวลมาก"
+                }
+            ]
+        };
+
+        /**
+         * ============================================================================
+         * 5. ข้อมูลศาลเจ้าทั้ง 4 แรง (สีสันสดใสแนวการ์ตูนพิกเซล)
+         * ============================================================================
+         */
+        const FORCE_CONFIG = {
+            gravity: {
+                id: 'gravity',
+                name: 'ศาลเจ้าแรงโน้มถ่วง (Gravity)',
+                shortName: 'แรงโน้มถ่วง',
+                icon: '🍎',
+                color: '#a855f7',
+                bgBox: '#f3e8ff',
+                badgeClass: 'bg-purple-200 text-purple-950 border-purple-800',
+                penaltyText: 'โดนแรงโน้มถ่วงทับแบนแต๊ดแต๋! เสีย -15 HP'
+            },
+            em: {
+                id: 'em',
+                name: 'ศาลเจ้าแรงแม่เหล็กไฟฟ้า (EM)',
+                shortName: 'แรงแม่เหล็กไฟฟ้า',
+                icon: '🧲',
+                color: '#0284c7',
+                bgBox: '#e0f2fe',
+                badgeClass: 'bg-sky-200 text-sky-950 border-sky-800',
+                penaltyText: 'โดนช็อตสายฟ้ากระเด็นถอยหลัง 2 ช่อง! เสีย -15 HP'
+            },
+            strong: {
+                id: 'strong',
+                name: 'ศาลเจ้าแรงนิวเคลียร์เข้ม (Strong)',
+                shortName: 'แรงนิวเคลียร์เข้ม',
+                icon: '💎',
+                color: '#e11d48',
+                bgBox: '#ffe4e6',
+                badgeClass: 'bg-rose-200 text-rose-950 border-rose-800',
+                penaltyText: 'โดนคลื่นพลังคริสตัลกระแทก! เสีย -15 HP'
+            },
+            weak: {
+                id: 'weak',
+                name: 'ศาลเจ้าแรงนิวเคลียร์อ่อน (Weak)',
+                shortName: 'แรงนิวเคลียร์อ่อน',
+                icon: '🍄',
+                color: '#059669',
+                bgBox: '#d1fae5',
+                badgeClass: 'bg-emerald-200 text-emerald-950 border-emerald-800',
+                penaltyText: 'โดนสปอร์สลายตัวบีตา! สถานะปั่นป่วนและเสีย -15 HP'
+            }
+        };
+
+        /**
+         * ============================================================================
+         * 6. แผนที่เขาวงกตสวนพฤกษชาติ 2D (15 คอลัมน์ x 11 แถว)
+         * 1 = พุ่มไม้เขาวงกต (Hedge Wall)
+         * 0 = ทางเดินดินทราย (Dirt Path)
+         * 2 = จุดเริ่มต้น
+         * 3 = แอปเปิลเพิ่มพลังใจ (+10 HP)
+         * 4 = ศาลเจ้าแรงโน้มถ่วง
+         * 5 = ศาลเจ้าแรงแม่เหล็กไฟฟ้า
+         * 6 = ศาลเจ้าแรงนิวเคลียร์เข้ม
+         * 7 = ศาลเจ้าแรงนิวเคลียร์อ่อน
+         * 9 = ซุ้มประตูสายรุ้งทางออก (Exit)
+         * ============================================================================
+         */
+        const INITIAL_MAP = [
+            [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+            [1, 2, 0, 0, 1, 3, 0, 0, 0, 1, 0, 0, 0, 3, 1],
+            [1, 1, 1, 0, 1, 1, 1, 1, 0, 1, 0, 1, 1, 0, 1],
+            [1, 3, 0, 0, 4, 0, 0, 0, 0, 5, 0, 0, 1, 0, 1],
+            [1, 0, 1, 1, 1, 0, 1, 1, 1, 1, 1, 0, 1, 0, 1],
+            [1, 0, 0, 0, 1, 0, 0, 3, 0, 0, 0, 0, 0, 0, 1],
+            [1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 1, 1, 0, 1],
+            [1, 0, 0, 0, 0, 0, 6, 0, 1, 3, 0, 0, 7, 0, 1],
+            [1, 0, 1, 1, 1, 0, 1, 0, 1, 0, 1, 1, 1, 0, 1],
+            [1, 3, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 9, 1],
+            [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+        ];
+
+        let grid = [];
+        const ROWS = INITIAL_MAP.length;
+        const COLS = INITIAL_MAP[0].length;
+
+        let player = {
+            x: 1, y: 1,
+            visualX: 1, visualY: 1,
+            lastDirX: 0, lastDirY: 0,
+            hp: 100, maxHp: 100,
+            score: 100,
+            squashTimer: 0,
+            shockTimer: 0,
+            blastTimer: 0,
+            decayTimer: 0
+        };
+
+        let gameState = 'MENU'; // 'MENU', 'PLAYING', 'QUIZ', 'END'
+        let activeGate = null;
+        let unlockedGates = { gravity: false, em: false, strong: false, weak: false };
+        let usedQuestionIndices = { gravity: [], em: [], strong: [], weak: [] };
+        let particles = [];
+        let animTime = 0;
+
+        const gameCanvas = document.getElementById('gameCanvas');
+        const ctx = gameCanvas.getContext('2d');
+
+        /**
+         * ============================================================================
+         * 7. ฟังก์ชันจัดการเกมและการรีเซ็ต
+         * ============================================================================
+         */
+        function resetGame() {
+            grid = INITIAL_MAP.map(row => [...row]);
+            let startX = 1, startY = 1;
+            for (let r = 0; r < ROWS; r++) {
+                for (let c = 0; c < COLS; c++) {
+                    if (grid[r][c] === 2) {
+                        startX = c; startY = r;
+                        grid[r][c] = 0;
+                    }
+                }
+            }
+
+            player = {
+                x: startX, y: startY,
+                visualX: startX, visualY: startY,
+                lastDirX: 0, lastDirY: 0,
+                hp: 100, maxHp: 100,
+                score: 100,
+                squashTimer: 0, shockTimer: 0, blastTimer: 0, decayTimer: 0
+            };
+
+            unlockedGates = { gravity: false, em: false, strong: false, weak: false };
+            usedQuestionIndices = { gravity: [], em: [], strong: [], weak: [] };
+            particles = [];
+            activeGate = null;
+
+            // อัปเดตชื่อตัวละครและรูปโปรไฟล์ใน HUD
+            document.getElementById('hudCharName').textContent = CHARACTERS[selectedCharId].name;
+            const hudAvCanvas = document.getElementById('hudAvatarCanvas');
+            const hudAvCtx = hudAvCanvas.getContext('2d');
+            hudAvCtx.clearRect(0, 0, 32, 32);
+            drawPixelCharacter(hudAvCtx, 16, 18, 26, selectedCharId, 0, false);
+
+            updateHUD();
+        }
+
+        function resizeGameCanvas() {
+            const availW = Math.min(window.innerWidth - 36, 780);
+            const availH = window.innerHeight - (window.innerWidth < 640 ? 295 : 210);
+            const maxH = Math.max(220, Math.min(availH, 500));
+
+            const tileW = Math.floor(availW / COLS);
+            const tileH = Math.floor(maxH / ROWS);
+            const tile = Math.max(20, Math.min(tileW, tileH));
+
+            gameCanvas.width = tile * COLS;
+            gameCanvas.height = tile * ROWS;
+        }
+        window.addEventListener('resize', resizeGameCanvas);
+
+        function updateHUD() {
+            const hpPct = Math.max(0, Math.min(100, (player.hp / player.maxHp) * 100));
+            const hpBar = document.getElementById('hpBar');
+            document.getElementById('hpText').textContent = `${Math.max(0, player.hp)}/${player.maxHp}`;
+            document.getElementById('scoreText').textContent = Math.max(0, player.score);
+
+            hpBar.style.width = `${hpPct}%`;
+            if (hpPct > 50) {
+                hpBar.className = 'h-full bg-emerald-500 transition-all duration-200';
+            } else if (hpPct > 25) {
+                hpBar.className = 'h-full bg-amber-400 transition-all duration-200';
+            } else {
+                hpBar.className = 'h-full bg-rose-500 transition-all duration-200';
+            }
+
+            const badges = {
+                gravity: document.getElementById('badge-gravity'),
+                em: document.getElementById('badge-em'),
+                strong: document.getElementById('badge-strong'),
+                weak: document.getElementById('badge-weak')
+            };
+
+            for (const key in unlockedGates) {
+                if (unlockedGates[key]) {
+                    badges[key].classList.remove('opacity-60');
+                    badges[key].classList.add('opacity-100', 'ring-2', 'ring-amber-950');
+                } else {
+                    badges[key].classList.add('opacity-60');
+                    badges[key].classList.remove('opacity-100', 'ring-2', 'ring-amber-950');
+                }
+            }
+        }
+
+        let toastTimer = null;
+        function showToast(msg, type = 'info') {
+            const toast = document.getElementById('gameToast');
+            const inner = document.getElementById('gameToastInner');
+            inner.textContent = msg;
+
+            if (type === 'success') {
+                inner.className = 'px-3.5 py-1.5 rounded-xl bg-emerald-200 border-3 border-amber-950 text-emerald-950 text-xs sm:text-sm font-bold shadow-md whitespace-nowrap';
+            } else if (type === 'danger') {
+                inner.className = 'px-3.5 py-1.5 rounded-xl bg-rose-200 border-3 border-amber-950 text-rose-950 text-xs sm:text-sm font-bold shadow-md whitespace-nowrap';
+            } else {
+                inner.className = 'px-3.5 py-1.5 rounded-xl bg-amber-100 border-3 border-amber-950 text-amber-950 text-xs sm:text-sm font-bold shadow-md whitespace-nowrap';
+            }
+
+            toast.classList.remove('opacity-0', '-translate-y-2');
+            toast.classList.add('opacity-100', 'translate-y-0');
+
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.remove('opacity-100', 'translate-y-0');
+                toast.classList.add('opacity-0', '-translate-y-2');
+            }, 2200);
+        }
+
+        /**
+         * ============================================================================
+         * 8. การเคลื่อนที่และระบบศาลเจ้าคำถาม
+         * ============================================================================
+         */
+        function movePlayer(dx, dy) {
+            if (gameState !== 'PLAYING') return;
+            const nx = player.x + dx;
+            const ny = player.y + dy;
+
+            if (nx < 0 || nx >= COLS || ny < 0 || ny >= ROWS) return;
+            const cell = grid[ny][nx];
+
+            // ชนพุ่มไม้เขาวงกต
+            if (cell === 1) return;
+
+            player.lastDirX = dx;
+            player.lastDirY = dy;
+
+            // ชนศาลเจ้า 4 แรง
+            if (cell >= 4 && cell <= 7) {
+                const mapType = { 4: 'gravity', 5: 'em', 6: 'strong', 7: 'weak' };
+                openShrineQuiz(nx, ny, mapType[cell]);
+                return;
+            }
+
+            player.x = nx;
+            player.y = ny;
+            soundFX.playStep();
+            spawnPixelParticles(player.x + 0.5, player.y + 0.5, '#fde68a', 4);
+
+            // เก็บแอปเปิล (+10 HP)
+            if (cell === 3) {
+                grid[ny][nx] = 0;
+                player.hp = Math.min(player.maxHp, player.hp + 10);
+                player.score += 10;
+                soundFX.playApple();
+                spawnPixelParticles(player.x + 0.5, player.y + 0.5, '#f43f5e', 16);
+                showToast('🍎 กินแอปเปิลกรอบหวาน! +10 HP & +10 แต้ม', 'success');
+                updateHUD();
+            }
+
+            // ถึงซุ้มประตูสายรุ้งทางออก (9)
+            if (cell === 9) {
+                endGame(true);
+            }
+        }
+
+        function getRandomQuestion(forceType) {
+            const list = QUESTION_BANK[forceType];
+            let used = usedQuestionIndices[forceType];
+            if (used.length >= list.length) {
+                usedQuestionIndices[forceType] = [];
+                used = usedQuestionIndices[forceType];
+            }
+            const avail = list.map((_, i) => i).filter(i => !used.includes(i));
+            const picked = avail[Math.floor(Math.random() * avail.length)];
+            used.push(picked);
+            return list[picked];
+        }
+
+        function openShrineQuiz(gx, gy, forceType) {
+            gameState = 'QUIZ';
+            const config = FORCE_CONFIG[forceType];
+            const qObj = getRandomQuestion(forceType);
+            activeGate = { x: gx, y: gy, type: forceType, questionObj: qObj };
+
+            const badge = document.getElementById('quizForceBadge');
+            badge.className = `inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs sm:text-sm font-bold border-2 ${config.badgeClass}`;
+            badge.textContent = `${config.icon} ${config.name}`;
+
+            document.getElementById('quizQuestionText').textContent = qObj.q;
+
+            const feedbackBox = document.getElementById('quizFeedbackBox');
+            const continueBtn = document.getElementById('quizContinueBtn');
+            feedbackBox.classList.add('hidden');
+            continueBtn.classList.add('hidden');
+
+            const optContainer = document.getElementById('quizOptionsContainer');
+            optContainer.innerHTML = '';
+
+            qObj.options.forEach((opt, idx) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'pixel-btn w-full text-left p-3 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 text-xs sm:text-sm font-bold flex items-center justify-between';
+                btn.textContent = opt;
+                btn.onclick = () => checkQuizAnswer(idx);
+                optContainer.appendChild(btn);
+            });
+
+            document.getElementById('quizModal').classList.remove('hidden');
+        }
+
+        function checkQuizAnswer(selectedIdx) {
+            if (!activeGate) return;
+            const { type, questionObj } = activeGate;
+            const config = FORCE_CONFIG[type];
+            const isCorrect = selectedIdx === questionObj.answer;
+
+            const buttons = document.getElementById('quizOptionsContainer').querySelectorAll('button');
+            buttons.forEach((btn, idx) => {
+                btn.disabled = true;
+                if (idx === questionObj.answer) {
+                    btn.className = 'w-full text-left p-3 rounded-xl bg-emerald-300 border-3 border-amber-950 text-amber-950 text-xs sm:text-sm font-bold flex items-center justify-between';
+                    btn.innerHTML += ' <span>✅</span>';
+                } else if (idx === selectedIdx && !isCorrect) {
+                    btn.className = 'w-full text-left p-3 rounded-xl bg-rose-300 border-3 border-amber-950 text-amber-950 text-xs sm:text-sm font-bold flex items-center justify-between';
+                    btn.innerHTML += ' <span>❌</span>';
+                } else {
+                    btn.classList.add('opacity-55');
+                }
+            });
+
+            const feedbackBox = document.getElementById('quizFeedbackBox');
+            const feedbackTitle = document.getElementById('quizFeedbackTitle');
+            const feedbackDesc = document.getElementById('quizFeedbackDesc');
+            const continueBtn = document.getElementById('quizContinueBtn');
+
+            feedbackBox.classList.remove('hidden');
+            continueBtn.classList.remove('hidden');
+
+            if (isCorrect) {
+                feedbackBox.className = 'p-3 rounded-xl border-3 border-emerald-800 bg-emerald-100 text-emerald-950 mb-3.5 text-xs sm:text-sm leading-relaxed';
+                feedbackTitle.textContent = '🎉 ยอดเยี่ยม! ปลดล็อกศาลเจ้าสำเร็จ (+5 แต้ม)';
+                feedbackDesc.textContent = questionObj.explanation;
+
+                continueBtn.className = 'pixel-btn w-full py-3 px-4 rounded-xl bg-emerald-400 text-amber-950 font-bold text-sm sm:text-base';
+                continueBtn.textContent = 'เดินผ่านทางต่อไป ➔';
+                continueBtn.onclick = () => onGateCleared();
+            } else {
+                feedbackBox.className = 'p-3 rounded-xl border-3 border-rose-800 bg-rose-100 text-rose-950 mb-3.5 text-xs sm:text-sm leading-relaxed';
+                feedbackTitle.textContent = `💥 ตอบผิด! ${config.penaltyText}`;
+                feedbackDesc.textContent = `เฉลย: ${questionObj.explanation}`;
+
+                continueBtn.className = 'pixel-btn w-full py-3 px-4 rounded-xl bg-rose-400 text-white font-bold text-sm sm:text-base';
+                continueBtn.textContent = 'รับแรงกระแทกและไปต่อ';
+                continueBtn.onclick = () => onGateFailed();
+            }
+        }
+
+        function onGateCleared() {
+            const { x, y, type } = activeGate;
+            document.getElementById('quizModal').classList.add('hidden');
+
+            grid[y][x] = 0;
+            unlockedGates[type] = true;
+            player.x = x;
+            player.y = y;
+            player.score += 5;
+
+            soundFX.playShrineOpen();
+            spawnPixelParticles(x + 0.5, y + 0.5, FORCE_CONFIG[type].color, 25);
+            showToast(`✨ เปิดทาง${FORCE_CONFIG[type].shortName}แล้ว! (+5 แต้ม)`, 'success');
+
+            updateHUD();
+            activeGate = null;
+            gameState = 'PLAYING';
+        }
+
+        function onGateFailed() {
+            const { type } = activeGate;
+            document.getElementById('quizModal').classList.add('hidden');
+
+            player.hp = Math.max(0, player.hp - 15);
+            player.score = Math.max(0, player.score - 15);
+            updateHUD();
+
+            soundFX.playPenalty(type);
+            const frame = document.getElementById('canvasFrame');
+            frame.classList.remove('shake-active');
+            void frame.offsetWidth;
+            frame.classList.add('shake-active');
+
+            if (type === 'gravity') {
+                player.squashTimer = 1.4;
+                spawnPixelParticles(player.x + 0.5, player.y + 0.5, '#a855f7', 22);
+                showToast('🍎 โดนแรงโน้มถ่วงทับแบนแต๊ดแต๋! (-15 HP)', 'danger');
+            } else if (type === 'em') {
+                player.shockTimer = 1.2;
+                knockbackPlayer(2);
+                spawnPixelParticles(player.x + 0.5, player.y + 0.5, '#38bdf8', 25);
+                showToast('⚡ โดนช็อตกระเด็นถอยหลัง! (-15 HP)', 'danger');
+            } else if (type === 'strong') {
+                player.blastTimer = 1.2;
+                spawnPixelParticles(player.x + 0.5, player.y + 0.5, '#f43f5e', 30);
+                showToast('💎 คลื่นคริสตัลนิวเคลียร์กระแทก! (-15 HP)', 'danger');
+            } else {
+                player.decayTimer = 1.4;
+                spawnPixelParticles(player.x + 0.5, player.y + 0.5, '#10b981', 25);
+                showToast('🍄 สปอร์สลายตัวบีตาปั่นป่วน! (-15 HP)', 'danger');
+            }
+
+            activeGate = null;
+            if (player.hp <= 0) {
+                setTimeout(() => endGame(false), 650);
+            } else {
+                gameState = 'PLAYING';
+            }
+        }
+
+        function knockbackPlayer(steps) {
+            const bx = -player.lastDirX;
+            const by = -player.lastDirY;
+            if (bx === 0 && by === 0) return;
+
+            for (let i = 0; i < steps; i++) {
+                const nx = player.x + bx;
+                const ny = player.y + by;
+                if (nx >= 0 && nx < COLS && ny >= 0 && ny < ROWS && grid[ny][nx] === 0) {
+                    player.x = nx;
+                    player.y = ny;
+                } else {
+                    break;
+                }
+            }
+        }
+
+        function endGame(isVictory) {
+            gameState = 'END';
+            document.getElementById('finalHpText').textContent = `${Math.max(0, player.hp)} / ${player.maxHp} HP`;
+            document.getElementById('finalScoreText').textContent = `${Math.max(0, player.score)} แต้ม`;
+
+            if (isVictory) {
+                soundFX.playVictory();
+                document.getElementById('endIcon').textContent = '🌈';
+                document.getElementById('endTitle').textContent = 'ผ่านเขาวงกตสำเร็จ!';
+                document.getElementById('endSubtitle').textContent = 'คุณพิชิตศาลเจ้า 4 แรงธรรมชาติได้อย่างยอดเยี่ยม';
+
+                if (player.score >= 130) {
+                    document.getElementById('finalRankText').textContent = '🌟 ปราชญ์ฟิสิกส์แห่งทุ่งพิกเซล (ระดับ S)';
+                } else if (player.score >= 95) {
+                    document.getElementById('finalRankText').textContent = '⚛️ นักสำรวจอนุภาคมือโปร (ระดับ A)';
+                } else {
+                    document.getElementById('finalRankText').textContent = '🌱 นักผจญภัยฝึกหัด (ระดับ B)';
+                }
+            } else {
+                soundFX.playGameOver();
+                document.getElementById('endIcon').textContent = '💫';
+                document.getElementById('endTitle').textContent = 'พลังใจหมดแล้ว!';
+                document.getElementById('endSubtitle').textContent = 'พักกินแอปเปิลเติมพลังแล้วลองใหม่อีกครั้งนะ';
+                document.getElementById('finalRankText').textContent = '📖 ลองทบทวนบทเรียนแล้วลุยใหม่!';
+            }
+
+            document.getElementById('endModal').classList.remove('hidden');
+        }
+
+        /**
+         * ============================================================================
+         * 9. ระบบวาดแผนที่เขาวงกตแบบพิกเซลเกมทำฟาร์ม (Cozy Pixel Maze Renderer)
+         * ============================================================================
+         */
+        function spawnPixelParticles(gx, gy, color, count) {
+            for (let i = 0; i < count; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const speed = 0.02 + Math.random() * 0.07;
+                particles.push({
+                    x: gx, y: gy,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed,
+                    life: 1.0,
+                    decay: 0.03 + Math.random() * 0.03,
+                    size: 4 + Math.floor(Math.random() * 4),
+                    color
+                });
+            }
+        }
+
+        function drawMazeAndEntities() {
+            const tile = gameCanvas.width / COLS;
+            ctx.clearRect(0, 0, gameCanvas.width, gameCanvas.height);
+
+            for (let r = 0; r < ROWS; r++) {
+                for (let c = 0; c < COLS; c++) {
+                    const x = c * tile;
+                    const y = r * tile;
+                    const cell = grid[r][c];
+
+                    // พื้นทางเดินดินทรายอบอุ่นสไตล์เกมฟาร์ม
+                    ctx.fillStyle = (r + c) % 2 === 0 ? '#fde68a' : '#fcd34d';
+                    ctx.fillRect(x, y, tile, tile);
+
+                    // เม็ดกรวดพิกเซลเล็กๆ บนทางเดิน
+                    ctx.fillStyle = '#f59e0b';
+                    if ((r * 7 + c * 3) % 5 === 0) {
+                        ctx.fillRect(x + tile * 0.25, y + tile * 0.3, 3, 3);
+                    }
+
+                    if (cell === 1) {
+                        // กำแพงพุ่มไม้สีเขียวชอุ่ม + ดอกไม้เล็กๆ
+                        ctx.fillStyle = '#15803d';
+                        ctx.fillRect(x, y, tile, tile);
+
+                        ctx.fillStyle = '#22c55e';
+                        ctx.fillRect(x + 2, y + 2, tile - 4, tile - 6);
+
+                        ctx.fillStyle = '#4ade80';
+                        ctx.fillRect(x + 4, y + 4, tile - 8, tile * 0.35);
+
+                        // ดอกไม้พิกเซลบนพุ่มไม้บางช่อง
+                        if ((r + c) % 3 === 0) {
+                            ctx.fillStyle = (r % 2 === 0) ? '#f472b6' : '#fef08a';
+                            ctx.fillRect(x + tile * 0.35, y + tile * 0.35, 5, 5);
+                        }
+                    } else if (cell === 3) {
+                        // แอปเปิลพิกเซลเพิ่มพลัง (+10 HP)
+                        const bob = Math.sin(animTime * 5 + c) * 2;
+                        const cx = x + tile / 2;
+                        const cy = y + tile / 2 + bob;
+                        const rApple = tile * 0.26;
+
+                        // เงาใต้แอปเปิล
+                        ctx.fillStyle = 'rgba(120, 53, 15, 0.25)';
+                        ctx.fillRect(cx - rApple * 0.8, y + tile * 0.72, rApple * 1.6, 4);
+
+                        // ตัวลูกแอปเปิลสีแดงสด
+                        ctx.fillStyle = '#ef4444';
+                        ctx.fillRect(cx - rApple, cy - rApple * 0.7, rApple * 2, rApple * 1.6);
+                        // แสงสะท้อนสีขาว
+                        ctx.fillStyle = '#fecaca';
+                        ctx.fillRect(cx - rApple * 0.6, cy - rApple * 0.4, rApple * 0.5, rApple * 0.5);
+                        // ใบไม้สีเขียวด้านบน
+                        ctx.fillStyle = '#16a34a';
+                        ctx.fillRect(cx, cy - rApple * 1.2, rApple * 0.8, rApple * 0.5);
+                    } else if (cell >= 4 && cell <= 7) {
+                        // ศาลเจ้า 4 แรง (แท่นหินพิกเซล + ไอคอนเด้งดึ๋ง)
+                        const mapType = { 4: 'gravity', 5: 'em', 6: 'strong', 7: 'weak' };
+                        const fConfig = FORCE_CONFIG[mapType[cell]];
+                        const cx = x + tile / 2;
+                        const cy = y + tile / 2;
+                        const bob = Math.sin(animTime * 4) * 2;
+
+                        // แท่นฐานสีพาสเทลขอบเข้ม
+                        ctx.fillStyle = '#451a03';
+                        ctx.fillRect(x + 3, y + 3, tile - 6, tile - 6);
+                        ctx.fillStyle = fConfig.bgBox;
+                        ctx.fillRect(x + 5, y + 5, tile - 10, tile - 10);
+
+                        // แถบสีประจำธาตุด้านล่างแท่น
+                        ctx.fillStyle = fConfig.color;
+                        ctx.fillRect(x + 5, y + tile - 10, tile - 10, 5);
+
+                        // ไอคอนสัญลักษณ์แรง
+                        ctx.font = `${Math.floor(tile * 0.5)}px sans-serif`;
+                        ctx.textAlign = 'center';
+                        ctx.textBaseline = 'middle';
+                        ctx.fillText(fConfig.icon, cx, cy + bob);
+                    } else if (cell === 9) {
+                        // ซุ้มประตูสายรุ้งทางออก (Exit Portal)
+                        const cx = x + tile / 2;
+                        const cy = y + tile / 2;
+                        const rainbow = ['#f43f5e', '#f59e0b', '#10b981', '#0ea5e9'];
+                        rainbow.forEach((col, i) => {
+                            ctx.fillStyle = col;
+                            const inset = i * 3 + 2;
+                            ctx.fillRect(x + inset, y + inset, tile - inset * 2, tile - inset * 2);
+                        });
+                        ctx.fillStyle = '#ffffff';
+                        ctx.font = `${Math.floor(tile * 0.45)}px sans-serif`;
+                        ctx.textAlign = 'center';
+                        ctx.textBaseline = 'middle';
+                        ctx.fillText('🌈', cx, cy);
+                    }
+                }
+            }
+
+            // คลื่นพลังสีแดงเมื่อโดนแรงนิวเคลียร์เข้ม
+            if (player.blastTimer > 0) {
+                const px = (player.visualX + 0.5) * tile;
+                const py = (player.visualY + 0.5) * tile;
+                const size = (1.2 - player.blastTimer) * tile * 3;
+                ctx.strokeStyle = '#e11d48';
+                ctx.lineWidth = 4;
+                ctx.strokeRect(px - size / 2, py - size / 2, size, size);
+            }
+
+            // วาดตัวละครผู้เล่นพิกเซล
+            const px = (player.visualX + 0.5) * tile;
+            const py = (player.visualY + 0.5) * tile;
+            const walkBounce = Math.abs(Math.sin(animTime * 8)) * -2.5;
+
+            ctx.save();
+            if (player.decayTimer > 0) {
+                ctx.globalAlpha = 0.4 + Math.abs(Math.sin(animTime * 24)) * 0.6;
+            }
+            drawPixelCharacter(ctx, px, py, tile * 0.85, selectedCharId, walkBounce, player.squashTimer > 0);
+
+            // สายฟ้าพิกเซลรอบตัวเมื่อโดนแรงแม่เหล็กไฟฟ้า
+            if (player.shockTimer > 0) {
+                ctx.fillStyle = '#facc15';
+                ctx.fillRect(px - tile * 0.4, py - tile * 0.3, 6, 12);
+                ctx.fillRect(px + tile * 0.25, py - tile * 0.1, 6, 12);
+            }
+            ctx.restore();
+
+            // วาดอนุภาคพิกเซลสี่เหลี่ยม (Square Pixel Particles)
+            for (const p of particles) {
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, p.life);
+                ctx.fillStyle = p.color;
+                ctx.fillRect(p.x * tile - p.size / 2, p.y * tile - p.size / 2, p.size, p.size);
+                ctx.restore();
+            }
+        }
+
+        /**
+         * ============================================================================
+         * 10. ลูปแอนิเมชันหลัก (อัปเดตทั้งฉากหลัง ตัวละครหน้าเมนู และกระดานเกม)
+         * ============================================================================
+         */
+        let lastTime = 0;
+        function mainLoop(timestamp) {
+            const dt = Math.min(0.05, (timestamp - lastTime) / 1000 || 0.016);
+            lastTime = timestamp;
+            animTime += dt;
+
+            // วาดฉากหลังพิกเซลมีชีวิตตลอดเวลา
+            drawAnimatedBackground(animTime);
+
+            // วาดตัวละครดุ๊กดิ๊กในหน้าเมนูเลือกตัวละคร
+            if (gameState === 'MENU') {
+                ['proton', 'electron', 'neutron'].forEach((cid, idx) => {
+                    const pCanvas = document.getElementById(`preview-${cid}`);
+                    if (pCanvas) {
+                        const pCtx = pCanvas.getContext('2d');
+                        pCtx.clearRect(0, 0, 48, 48);
+                        const isSelected = cid === selectedCharId;
+                        const bounce = isSelected ? Math.abs(Math.sin(animTime * 7)) * -5 : Math.sin(animTime * 3 + idx) * -1.5;
+                        drawPixelCharacter(pCtx, 24, 28, 38, cid, bounce, false);
+                    }
+                });
+            }
+
+            // อัปเดตและวาดกระดานเกมเมื่อกำลังเล่น
+            if (gameState === 'PLAYING' || gameState === 'QUIZ') {
+                player.visualX += (player.x - player.visualX) * 0.28;
+                player.visualY += (player.y - player.visualY) * 0.28;
+
+                if (player.squashTimer > 0) player.squashTimer = Math.max(0, player.squashTimer - dt);
+                if (player.shockTimer > 0) player.shockTimer = Math.max(0, player.shockTimer - dt);
+                if (player.blastTimer > 0) player.blastTimer = Math.max(0, player.blastTimer - dt);
+                if (player.decayTimer > 0) player.decayTimer = Math.max(0, player.decayTimer - dt);
+
+                for (let i = particles.length - 1; i >= 0; i--) {
+                    const p = particles[i];
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.life -= p.decay;
+                    if (p.life <= 0) particles.splice(i, 1);
+                }
+
+                drawMazeAndEntities();
+            }
+
+            requestAnimationFrame(mainLoop);
+        }
+
+        /**
+         * ============================================================================
+         * 11. การควบคุมปุ่มกด คีย์บอร์ด และหน้าจอสัมผัส
+         * ============================================================================
+         */
+        // เลือกตัวละครในหน้าเมนู
+        document.querySelectorAll('.char-select-btn').forEach(btn => {
+            btn.addEventListener('click', async () => {
+                await soundFX.init();
+                soundFX.playClick();
+                selectedCharId = btn.getAttribute('data-char');
+
+                document.querySelectorAll('.char-select-btn').forEach(b => {
+                    b.classList.remove('ring-4', 'ring-amber-950');
+                    b.classList.add('opacity-85');
+                });
+                btn.classList.remove('opacity-85');
+                btn.classList.add('ring-4', 'ring-amber-950');
+            });
+        });
+
+        // ปุ่มเริ่มผจญภัย
+        document.getElementById('startGameBtn').addEventListener('click', async () => {
+            await soundFX.init();
+            soundFX.playShrineOpen();
+            document.getElementById('mainMenuScreen').classList.add('hidden');
+            document.getElementById('gameHud').classList.remove('hidden');
+            document.getElementById('gamePlayArea').classList.remove('hidden');
+            resetGame();
+            resizeGameCanvas();
+            gameState = 'PLAYING';
+            showToast('🌱 ออกเดินทางปลดล็อกศาลเจ้า 4 แรงกันเลย!', 'info');
+        });
+
+        // ปุ่มเปิด/ปิดคู่มือ 4 แรง
+        document.getElementById('openGuideBtn').addEventListener('click', async () => {
+            await soundFX.init();
+            soundFX.playClick();
+            document.getElementById('guideModal').classList.remove('hidden');
+        });
+        document.getElementById('closeGuideBtn').addEventListener('click', () => {
+            soundFX.playClick();
+            document.getElementById('guideModal').classList.add('hidden');
+        });
+        document.getElementById('closeGuideBottomBtn').addEventListener('click', () => {
+            soundFX.playClick();
+            document.getElementById('guideModal').classList.add('hidden');
+        });
+
+        // ปุ่มกลับหน้าเมนูหลัก
+        function returnToMainMenu() {
+            soundFX.playClick();
+            document.getElementById('endModal').classList.add('hidden');
+            document.getElementById('gameHud').classList.add('hidden');
+            document.getElementById('gamePlayArea').classList.add('hidden');
+            document.getElementById('mainMenuScreen').classList.remove('hidden');
+            gameState = 'MENU';
+        }
+
+        document.getElementById('homeMenuBtn').addEventListener('click', returnToMainMenu);
+        document.getElementById('endToMenuBtn').addEventListener('click', returnToMainMenu);
+
+        // ปุ่มเล่นอีกครั้งหลังจบเกม
+        document.getElementById('restartGameBtn').addEventListener('click', () => {
+            soundFX.playClick();
+            document.getElementById('endModal').classList.add('hidden');
+            resetGame();
+            resizeGameCanvas();
+            gameState = 'PLAYING';
+        });
+
+        // ปุ่มเปิด/ปิดเสียง
+        document.getElementById('soundToggleBtn').addEventListener('click', async () => {
+            await soundFX.init();
+            soundFX.enabled = !soundFX.enabled;
+            document.getElementById('soundToggleBtn').textContent = soundFX.enabled ? '🔊' : '🔇';
+        });
+
+        // ควบคุมด้วยคีย์บอร์ด
+        window.addEventListener('keydown', (e) => {
+            if (gameState !== 'PLAYING') return;
+            const k = e.key.toLowerCase();
+            if (k === 'arrowup' || k === 'w') { e.preventDefault(); movePlayer(0, -1); }
+            else if (k === 'arrowdown' || k === 's') { e.preventDefault(); movePlayer(0, 1); }
+            else if (k === 'arrowleft' || k === 'a') { e.preventDefault(); movePlayer(-1, 0); }
+            else if (k === 'arrowright' || k === 'd') { e.preventDefault(); movePlayer(1, 0); }
+        });
+
+        // ปุ่ม D-Pad บนหน้าจอ
+        document.querySelectorAll('.pixel-dpad').forEach(btn => {
+            const handleMove = (e) => {
+                e.preventDefault();
+                const d = btn.getAttribute('data-dir');
+                if (d === 'UP') movePlayer(0, -1);
+                if (d === 'DOWN') movePlayer(0, 1);
+                if (d === 'LEFT') movePlayer(-1, 0);
+                if (d === 'RIGHT') movePlayer(1, 0);
+            };
+            btn.addEventListener('touchstart', handleMove, { passive: false });
+            btn.addEventListener('click', handleMove);
+        });
+
+        // ปัดนิ้ว (Swipe) บนหน้าจอมือถือ
+        let touchX = 0, touchY = 0;
+        gameCanvas.addEventListener('touchstart', (e) => {
+            if (e.touches.length > 0) {
+                touchX = e.touches[0].clientX;
+                touchY = e.touches[0].clientY;
+            }
+        }, { passive: true });
+
+        gameCanvas.addEventListener('touchend', (e) => {
+            if (gameState !== 'PLAYING' || e.changedTouches.length === 0) return;
+            const dx = e.changedTouches[0].clientX - touchX;
+            const dy = e.changedTouches[0].clientY - touchY;
+            if (Math.max(Math.abs(dx), Math.abs(dy)) > 22) {
+                if (Math.abs(dx) > Math.abs(dy)) movePlayer(dx > 0 ? 1 : -1, 0);
+                else movePlayer(0, dy > 0 ? 1 : -1);
+            }
+        }, { passive: true });
+
+        // เริ่มต้นทำงานเมื่อโหลดหน้าเว็บเสร็จ
+        window.onload = function () {
+            resizeBgCanvas();
+            resizeGameCanvas();
+            requestAnimationFrame(mainLoop);
+        };
+    </script>
+</body>
+</html>
+```
